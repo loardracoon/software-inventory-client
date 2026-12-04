@@ -35,6 +35,7 @@ export function inventoryApiMock() {
     fetchComputer: vi.fn(async () => null),
     fetchComputerTasks: vi.fn(async () => []),
     fetchHardware: vi.fn(async () => []),
+    fetchComputerPolicyCounts: vi.fn(async () => ({ core_system: 0, sanctioned_app: 0, tolerated_app: 0, unsanctioned_app: 0, none: 0 })),
     fetchInstallations: vi.fn(emptyPage),
     scanNow: vi.fn(async () => 0),
     setComputerContext: vi.fn(async () => 1),

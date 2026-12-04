@@ -33,6 +33,7 @@ type OverviewWidgetProps = {
   segments?: WidgetSegment[];
   more?: { to: string; label: string };
   loading?: boolean;
+  compact?: boolean; // smaller number and padding, for the computer drawer
 };
 
 const pct = (n: number, total: number) => (total > 0 ? `${((n * 100) / total).toFixed(1)}%` : "0%");
@@ -44,7 +45,7 @@ function segmentColors(ramp: WidgetRamp, segments: WidgetSegment[]): string[] {
 
 // Overview widget (mock MainWidgets.dc.html): big number, one segmented bar with a legend, and a popover
 // per segment on hover or focus with its count, share, details and a link to the filtered list.
-export function OverviewWidget({ value, unit, caption, noun, ramp = "blue", segments = [], more, loading = false }: OverviewWidgetProps) {
+export function OverviewWidget({ value, unit, caption, noun, ramp = "blue", segments = [], more, loading = false, compact = false }: OverviewWidgetProps) {
   const [open, setOpen] = useState<number | null>(null);
   const total = segments.reduce((n, s) => n + s.n, 0);
   const colors = segmentColors(ramp, segments);
@@ -68,7 +69,8 @@ export function OverviewWidget({ value, unit, caption, noun, ramp = "blue", segm
     <section
       aria-label={`${unit}, ${typeof caption === "string" ? caption : ""}`}
       className={cn(
-        "relative flex min-w-0 flex-col gap-1.5 rounded-lg border border-border-subtle bg-surface-raised px-6 pt-6 pb-5 shadow-sm",
+        "relative flex min-w-0 flex-col gap-1.5 rounded-lg border border-border-subtle bg-surface-raised shadow-sm",
+        compact ? "px-4 pt-4 pb-3.5" : "px-6 pt-6 pb-5",
         active && "z-30 shadow-md",
       )}
       onMouseLeave={close}
@@ -79,15 +81,15 @@ export function OverviewWidget({ value, unit, caption, noun, ramp = "blue", segm
         <Skeleton className="h-[52px] w-28" />
       ) : (
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="font-display text-[52px] leading-none font-normal tracking-[-0.02em] text-text-strong">{value}</span>
-          <span className="font-subtitle text-[15px] font-semibold tracking-[0.04em] text-text-muted uppercase">{unit}</span>
+          <span className={cn("font-display leading-none font-normal tracking-[-0.02em] text-text-strong", compact ? "text-4xl" : "text-[52px]")}>{value}</span>
+          <span className={cn("font-subtitle font-semibold tracking-[0.04em] text-text-muted uppercase", compact ? "text-xs" : "text-[15px]")}>{unit}</span>
         </div>
       )}
       <span className="text-xs text-text-muted">{caption}</span>
 
       {!loading && segments.length > 0 ? (
         <>
-          <div className="relative mt-3.5">
+          <div className={cn("relative", compact ? "mt-2.5" : "mt-3.5")}>
             <div className="flex h-5 items-center gap-0.5" role="group" aria-label={`${unit} ${typeof caption === "string" ? caption : ""}`}>
               {total === 0 ? <span className="block h-2 w-full rounded-full bg-surface-subtle" aria-hidden="true" /> : null}
               {total > 0
@@ -128,7 +130,7 @@ export function OverviewWidget({ value, unit, caption, noun, ramp = "blue", segm
                 <div
                   role="group"
                   aria-label={`${active.label} details`}
-                  className="absolute top-[calc(100%+13px)] -right-[25px] -left-[25px] z-[1] flex flex-col rounded-md border border-border-subtle bg-surface-raised px-4 pt-4 pb-2 shadow-lg"
+                  className={cn("absolute top-[calc(100%+13px)] z-[1]", compact ? "-right-[17px] -left-[17px]" : "-right-[25px] -left-[25px]", "flex flex-col rounded-md border border-border-subtle bg-surface-raised px-4 pt-4 pb-2 shadow-lg")}
                 >
                   <div className="flex flex-col gap-1 pb-2.5">
                     <span className="inline-flex items-center gap-2 font-subtitle text-lg text-text-strong">
