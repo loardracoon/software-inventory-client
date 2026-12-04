@@ -325,7 +325,14 @@ export function ComputersPage() {
         onRowClick={onRowClick}
         onRowDoubleClick={onRowDoubleClick}
       />
-      <ComputerDrawer row={preview} onOpenChange={(open) => !open && setPreview(null)} />
+      <ComputerDrawer
+        row={preview}
+        onOpenChange={(open) => !open && setPreview(null)}
+        onChanged={() => {
+          setPreview(null);
+          setVersion((v) => v + 1);
+        }}
+      />
     </>
   );
 }

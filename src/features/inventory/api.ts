@@ -145,6 +145,26 @@ export async function fetchHardware(computerId: string, asOf: string | null) {
   return orThrow(await q.order("domain").order("item_key")) ?? [];
 }
 
+// Current installations on one computer per policy class (null = not evaluated yet), counted on the server.
+export type PolicyClassCounts = { core_system: number; sanctioned_app: number; tolerated_app: number; unsanctioned_app: number; none: number };
+export async function fetchComputerPolicyCounts(computerId: string): Promise<PolicyClassCounts> {
+  const count = async (cls: Database["public"]["Enums"]["policy_class"] | null) => {
+    let q = db().from("v_installation_details").select("id", { count: "exact", head: true }).eq("computer_id", computerId).is("valid_to", null);
+    q = cls ? q.eq("policy_class", cls) : q.is("policy_class", null);
+    const { error, count: n } = await q;
+    if (error) throw new Error(error.message);
+    return n ?? 0;
+  };
+  const [core_system, sanctioned_app, tolerated_app, unsanctioned_app, none] = await Promise.all([
+    count("core_system"),
+    count("sanctioned_app"),
+    count("tolerated_app"),
+    count("unsanctioned_app"),
+    count(null),
+  ]);
+  return { core_system, sanctioned_app, tolerated_app, unsanctioned_app, none };
+}
+
 export type InventoryDomain = Database["public"]["Enums"]["inventory_domain"];
 export type InstallationFilters = { tenantId?: string | null; computerId?: string; titleId?: string; domains?: InventoryDomain[]; asOf: string | null; search?: string };
 

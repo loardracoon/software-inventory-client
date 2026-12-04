@@ -1201,6 +1201,42 @@ describe("Computers: row preview and double click", () => {
     expect(within(drawer).getByRole("link", { name: "Open computer" })).toHaveAttribute("href", "/computers/c1");
   });
 
+  it("the drawer opens with focus on the panel (no popover open) and shows tags, context and attention", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fetchComputers).mockResolvedValue({
+      rows: [
+        {
+          ...computer,
+          id: "c1",
+          hostname: "LAB-WIN-01",
+          os_name: "Windows 11 Pro",
+          owner: null,
+          department: "Finance",
+          cycle_status: "collected",
+          coverage_status: "current",
+          attention: [{ level1: "Remote access", level2: "Remote desktop and support", attention: "review", titles: ["AnyDesk", "TeamViewer"] }],
+          vulns: { critical: 2, high: 1, medium: 0, low: 0, kev: 1, possible: 0, top: [] },
+        },
+      ],
+      rowCount: 1,
+    } as never);
+    renderAt("/computers", "/computers", <ComputersPage />);
+
+    await user.click((await screen.findByRole("link", { name: "LAB-WIN-01" })).closest("tr")!);
+    const drawer = await screen.findByRole("dialog");
+    expect(drawer).toHaveFocus();
+    expect(within(drawer).queryByRole("group", { name: /details/ })).toBeNull();
+    expect(within(drawer).getByText("WIN11")).toBeInTheDocument();
+    expect(within(drawer).getByText("VULN")).toBeInTheDocument();
+    expect(within(drawer).getByText("REVIEW")).toBeInTheDocument();
+    expect(within(drawer).getByText("Not set")).toBeInTheDocument();
+    expect(within(drawer).getByText("Finance")).toBeInTheDocument();
+    const attention = within(drawer).getByRole("region", { name: "Needs attention" });
+    expect(within(attention).getByText("Remote desktop and support")).toBeInTheDocument();
+    expect(within(attention).getByText("2 titles")).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Critical: 2 CVEs, 66.7%" })).toBeInTheDocument();
+  });
+
   it("a double click does not open the drawer (it goes to the full page)", async () => {
     const user = userEvent.setup();
     rows();
