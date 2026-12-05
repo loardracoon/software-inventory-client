@@ -1,0 +1,302 @@
+{
+ "ubuntu": [
+  {
+   "detail": "",
+   "evidence": "process",
+   "name": "apache2",
+   "path": "/usr/sbin/apache2",
+   "ports": 80,
+   "version": ""
+  },
+  {
+   "detail": "/opt/tomcat",
+   "evidence": "process",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-17-openjdk-amd64/bin/java",
+   "ports": 8080,
+   "version": ""
+  },
+  {
+   "detail": "/usr/local/etc/php-fpm.conf",
+   "evidence": "process",
+   "name": "php-fpm",
+   "path": "/usr/local/sbin/php-fpm",
+   "ports": 9000,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-1.17.0-openjdk-amd64/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-17-openjdk-amd64/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "catalina.jar",
+   "path": "/opt/tomcat/lib/catalina.jar",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "php",
+   "path": "/usr/local/bin/php",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "apache2",
+   "path": "/usr/sbin/apache2",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "apache-tomcat-9.0.30.tar.gz",
+   "path": "/tmp/apache-tomcat-9.0.30.tar.gz",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "apache-tomcat-9.0.30.tar.gz.sha512",
+   "path": "/tmp/apache-tomcat-9.0.30.tar.gz.sha512",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "php-8.1.0.tar.gz",
+   "path": "/usr/local/src/php-8.1.0.tar.gz",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "php-fpm-lab.service",
+   "path": "/etc/systemd/system/php-fpm-lab.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "tomcat-lab.service",
+   "path": "/etc/systemd/system/tomcat-lab.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "apache2.service",
+   "path": "/lib/systemd/system/apache2.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "deb",
+   "evidence": "package",
+   "name": "apache2",
+   "path": "",
+   "ports": null,
+   "version": "2.4.52-1ubuntu4.28"
+  },
+  {
+   "detail": "deb",
+   "evidence": "package",
+   "name": "openjdk-17-jre-headless",
+   "path": "",
+   "ports": null,
+   "version": "17.0.21.1+2-1~22.04.1"
+  }
+ ],
+ "amzn": [
+  {
+   "detail": "FOREGROUND",
+   "evidence": "process",
+   "name": "httpd",
+   "path": "/usr/sbin/httpd",
+   "ports": 80,
+   "version": ""
+  },
+  {
+   "detail": "/opt/tomcat",
+   "evidence": "process",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-17-amazon-corretto.x86_64/bin/java",
+   "ports": 8080,
+   "version": ""
+  },
+  {
+   "detail": "/usr/local/etc/php-fpm.conf",
+   "evidence": "process",
+   "name": "php-fpm",
+   "path": "/usr/local/sbin/php-fpm",
+   "ports": 9000,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-17-amazon-corretto.x86_64/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/java-17-amazon-corretto/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/jre-17-openjdk/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/jre-17/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/jre-openjdk/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "java",
+   "path": "/usr/lib/jvm/jre/bin/java",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "catalina.jar",
+   "path": "/opt/tomcat/lib/catalina.jar",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "php",
+   "path": "/usr/local/bin/php",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "file",
+   "name": "httpd",
+   "path": "/usr/sbin/httpd",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "apache-tomcat-9.0.30.tar.gz",
+   "path": "/tmp/apache-tomcat-9.0.30.tar.gz",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "apache-tomcat-9.0.30.tar.gz.sha512",
+   "path": "/tmp/apache-tomcat-9.0.30.tar.gz.sha512",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "regular",
+   "evidence": "installer",
+   "name": "php-8.1.0.tar.gz",
+   "path": "/usr/local/src/php-8.1.0.tar.gz",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "inactive",
+   "evidence": "service",
+   "name": "httpd-init.service",
+   "path": "",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "tomcat-lab.service",
+   "path": "/etc/systemd/system/tomcat-lab.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "httpd.service",
+   "path": "/usr/lib/systemd/system/httpd.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "active",
+   "evidence": "service",
+   "name": "php-fpm-lab.service",
+   "path": "/etc/systemd/system/php-fpm-lab.service",
+   "ports": null,
+   "version": ""
+  },
+  {
+   "detail": "rpm",
+   "evidence": "package",
+   "name": "httpd",
+   "path": "",
+   "ports": null,
+   "version": "2.4.71-1.amzn2023.0.1"
+  },
+  {
+   "detail": "rpm",
+   "evidence": "package",
+   "name": "java-17-amazon-corretto-headless",
+   "path": "",
+   "ports": null,
+   "version": "17.0.21.1.2-1.amzn2023.1"
+  }
+ ]
+}

@@ -480,6 +480,48 @@ describe("Computer detail", () => {
     expect(api.scanNow).toHaveBeenCalledWith("c1");
   });
 
+  it("lists runtimes with the origin of the version and whether they run", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.fetchInstallations).mockImplementation(async (filters) =>
+      filters.domains?.includes("runtimes")
+        ? {
+            rows: [
+              {
+                id: "r1",
+                title_id: "t-tomcat",
+                canonical_name: "Apache Tomcat",
+                version: "9.0.30",
+                path: "/opt/tomcat",
+                domain: "runtimes",
+                attrs: { version_source: "installer", running: true, ports: [8080], services: ["tomcat-lab.service"] },
+              },
+              {
+                id: "r2",
+                title_id: "t-mongo",
+                canonical_name: "MongoDB Server",
+                version: null,
+                path: null,
+                domain: "runtimes",
+                attrs: { version_source: null, running: false, ports: [], services: ["mongod.service"] },
+              },
+            ] as never,
+            rowCount: 2,
+          }
+        : { rows: [], rowCount: 0 },
+    );
+    renderAt("/computers/c1", "/computers/:id", <ComputerDetailPage />);
+    await user.click(await screen.findByRole("tab", { name: "Runtimes" }));
+
+    expect(await screen.findByRole("link", { name: "Apache Tomcat" })).toHaveAttribute("href", "/software/t-tomcat");
+    expect(screen.getByText("Likely: installer left on disk")).toBeInTheDocument();
+    expect(screen.getByText("Running")).toBeInTheDocument();
+    expect(screen.getByText("Port 8080")).toBeInTheDocument();
+    expect(screen.getByText("Not confirmed")).toBeInTheDocument();
+    expect(screen.getByText("Not running")).toBeInTheDocument();
+    expect(screen.getByText("mongod.service")).toBeInTheDocument();
+    expect(lastFilters(api.fetchInstallations).domains).toEqual(["runtimes"]);
+  });
+
   it("shows the Data Lake snapshot in the header only when set", async () => {
     vi.mocked(api.fetchComputer).mockResolvedValue({ ...computer, data_lake_snapshot_at: "2026-10-26T12:00:00Z" } as api.ComputerRow);
     const { unmount } = renderAt("/computers/c1", "/computers/:id", <ComputerDetailPage />);

@@ -15,8 +15,8 @@ select plan(16);
 -- Seed ------------------------------------------------------------------------------------------
 select results_eq(
   'select platform::text, count(*)::int from public.query_catalog where version = 1 and name like ''inv.%'' group by 1 order by 1',
-  $$values ('linux', 7), ('macos', 6), ('windows', 6)$$,
-  'version 1 has 6 Windows, 6 macOS and 7 Linux queries');
+  $$values ('linux', 8), ('macos', 6), ('windows', 7)$$,
+  'version 1 has 7 Windows, 6 macOS and 8 Linux queries (inv.runtimes since Dec 2026)');
 select is((select count(*) from public.query_catalog where name like 'inv.%' and cardinality(required_tables) = 0), 0::bigint,
   'every query lists its required tables');
 select is((select count(*) from public.query_catalog where sql ~ '^\s|\s$'), 0::bigint, 'SQL is trimmed');
@@ -67,7 +67,8 @@ select results_eq(
     ('inv.hardware', 1, 0, 1, '{}'::text[]),
     ('inv.ide_extensions', 0, 1, 1, '{vscode_extensions}'::text[]),
     ('inv.packages', 0, 1, 1, '{chocolatey_packages}'::text[]),
-    ('inv.programs', 1, 0, 1, '{}'::text[])$$,
+    ('inv.programs', 1, 0, 1, '{}'::text[]),
+    ('inv.runtimes', 0, 1, 1, '{file,listening_ports,processes,registry,services}'::text[])$$,
   'admin sees the status across both tenants');
 select is(
   (select sum(tenants_ok + tenants_missing + tenants_not_probed)::int from public.query_catalog_status() where platform <> 'windows'),

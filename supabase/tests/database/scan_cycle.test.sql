@@ -50,7 +50,7 @@ select is(public.open_cycle('10000000-0000-0000-0000-00000000000a', now() - inte
   null, 'the same period never opens twice');
 select results_eq(
   'select status::text, count(*)::int from public.scan_tasks group by 1 order by 1',
-  $$values ('pending', 23), ('skipped', 2)$$,
+  $$values ('pending', 26), ('skipped', 2)$$,
   'one task per active computer and query (retired excluded); missing tables are skipped');
 select alike((select last_error from public.scan_tasks where status = 'skipped' limit 1), '%vscode_extensions%',
   'skipped tasks say which tables are missing');
@@ -141,8 +141,8 @@ select isnt(public.open_cycle('10000000-0000-0000-0000-00000000000a', now() + in
   'a new period opens a new cycle');
 select results_eq(
   $$select status::text, coverage_pct from public.scan_cycles where id = (select id from cycle)$$,
-  $$values ('closed', 9.09::numeric)$$, 'coverage = collected / (tasks - skipped)');
-select is((select count(*)::int from public.scan_tasks where cycle_id = (select id from cycle) and status = 'missed'), 19,
+  $$values ('closed', 8.00::numeric)$$, 'coverage = collected / (tasks - skipped)');
+select is((select count(*)::int from public.scan_tasks where cycle_id = (select id from cycle) and status = 'missed'), 22,
   'unfinished tasks become missed; nothing is removed');
 
 -- Lease and cron ----------------------------------------------------------------------------------
