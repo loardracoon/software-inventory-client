@@ -6,7 +6,7 @@ query in your own Live Discover or Live Endpoint Query demo.
 
 - [How the queries run](#how-the-queries-run)
 - [All queries at a glance](#all-queries-at-a-glance)
-- [Inventory queries](#inventory-queries): hardware, disks, programs, extensions, IDE extensions, packages
+- [Inventory queries](#inventory-queries): hardware, disks, programs, extensions, IDE extensions, packages, runtimes
 - [Support queries](#support-queries): capability probe, online check
 - [Versions](#versions)
 - [What is collected and what is not](#what-is-collected-and-what-is-not)
@@ -20,8 +20,8 @@ computer when Sophos Central sends them as a **Live Discover** query. The app ne
 
 1. The **collector** (every 5 minutes) opens a weekly **cycle** for each tenant. The default is Monday at 10:00 in
    the time zone of the tenant. A retry runs every day at 11:00 for the computers that did not answer.
-2. For each computer, the cycle makes **one task for each query of its platform** (the catalog below). Windows and
-   macOS computers get 6 tasks, Linux computers get 7.
+2. For each computer, the cycle makes **one task for each query of its platform** (the catalog below). Windows
+   computers get 7 tasks, macOS computers 6 and Linux computers 8.
 3. A task is **skipped** when the computer does not have a table that the query needs (the *capability probe*
    found it missing). The reason is shown in Settings › Queries.
 4. The collector checks which computers are online, and sends the query only to those. One Live Discover **run** is
@@ -52,9 +52,10 @@ them (read-only) with the number of tenants that can run each one.
 | `inv.extensions` | extensions | yes | yes | yes | `users`, `chrome_extensions`, `firefox_addons` | Browser extensions of every user |
 | `inv.ide_extensions` | ide_extensions | yes | yes | yes | `users`, `vscode_extensions` | Visual Studio Code extensions of every user |
 | `inv.packages` | packages | yes | yes | yes | Windows: `chocolatey_packages`, `npm_packages`, `python_packages`. macOS: `homebrew_packages`, `npm_packages`, `python_packages`. Linux: `npm_packages`, `python_packages` | Packages of Chocolatey, Homebrew, npm and pip |
+| `inv.runtimes` | runtimes | yes | no | yes | Windows: `processes`, `file`, `listening_ports`, `services`, `programs`, `registry`. Linux: `processes`, `file`, `listening_ports`, `systemd_units`, `deb_packages`, `rpm_packages`, `docker_containers` | Java, PHP, Node.js, Tomcat, Apache, MariaDB, MySQL, PostgreSQL, MongoDB and Oracle Database, also installed by hand or in containers |
 | `inv.capability_probe` | support | yes | yes | yes | `osquery_registry` | The list of osquery tables that the computer has |
 
-The catalog has **19 rows** (6 for Windows, 6 for macOS, 7 for Linux). Linux has two program queries because
+The catalog has **21 rows** (7 for Windows, 6 for macOS, 8 for Linux). Linux has two program queries because
 Debian-based and Red Hat-based systems keep their packages in different tables. A Linux computer runs both, and the
 probe makes the one without its table be skipped.
 
@@ -238,6 +239,130 @@ UNION ALL SELECT 'pip', name, version, author, path FROM python_packages;
 installations. The highest version is kept. The title is the package name, with the manager as its source. A change
 of version is recorded.
 
+### `inv.runtimes`
+
+Runtimes and database servers: **Java** (with its distribution: Oracle, Eclipse Temurin, Amazon Corretto, Azul Zulu,
+Microsoft, BellSoft Liberica, Red Hat or OpenJDK), **PHP**, **Node.js**, **Apache Tomcat**, **Apache HTTP Server**,
+**MariaDB**, **MySQL**, **PostgreSQL**, **MongoDB** and **Oracle Database**. The program and package lists miss what
+was built from source, unpacked from an archive (a Tomcat or a JDK in `/opt`), installed with nvm or run in a container,
+and they cannot tell what is running. This query looks at the computer from several sides and returns one row per piece
+of **evidence**, with the same columns on Windows and Linux:
+
+| Column | Meaning |
+| --- | --- |
+| `evidence` | `process` (running now), `file` (a known binary in a known folder), `installer` (an archive or source folder left on disk, Linux), `service`, `package` (deb, rpm or Windows program), `container` (Linux) or `registry` (Oracle homes, Windows) |
+| `name`, `path` | Process, file, service, package or container name, and its path (for a container: the image) |
+| `version` | Package version, or the product version of a Windows executable |
+| `ports` | TCP and UDP ports the process listens on |
+| `detail` | Process: the Tomcat home (`-Dcatalina.home`), the jar a JVM runs (`-jar`), the PHP-FPM configuration file or the PostgreSQL data folder (`-D`). File: its type. Service: its state. Package: deb, rpm or the publisher. Container: its state |
+
+The query never returns a whole command line or environment, because they can hold passwords: `regex_match()` takes
+only the values above out of the command line on the computer.
+
+**Windows:**
+
+```sql
+SELECT 'process' AS evidence, p.name, p.path, f.product_version AS version,
+       group_concat(DISTINCT l.port) AS ports,
+       coalesce(regex_match(p.cmdline, '-Dcatalina\.home="?([^"]+?)"?\s', 1), regex_match(p.cmdline, '-jar\s+"?([^"\s]+)', 1),
+                regex_match(p.cmdline, '\s-D\s*"?([^"]+?)"?(\s|$)', 1)) AS detail
+FROM processes p
+LEFT JOIN file f ON f.path = p.path
+LEFT JOIN listening_ports l ON l.pid = p.pid AND l.port > 0
+WHERE lower(p.name) IN ('java.exe', 'javaw.exe', 'php.exe', 'php-cgi.exe', 'node.exe', 'httpd.exe', 'postgres.exe', 'mysqld.exe',
+                        'mariadbd.exe', 'mongod.exe', 'oracle.exe', 'tnslsnr.exe')
+   OR lower(p.name) LIKE 'tomcat%.exe'
+GROUP BY p.name, p.path, CASE WHEN lower(p.name) IN ('java.exe', 'javaw.exe') THEN p.cmdline END
+UNION ALL
+SELECT 'file', f.filename, f.path, f.product_version, NULL, f.file_version
+FROM file f
+WHERE f.path LIKE 'C:\Program Files\%\%\bin\java.exe' OR f.path LIKE 'C:\Program Files (x86)\%\%\bin\java.exe'
+   OR f.path LIKE 'C:\Program Files\Apache Software Foundation\%\lib\catalina.jar'
+   OR f.path LIKE 'C:\php%\php.exe' OR f.path LIKE 'C:\tools\php%\php.exe' OR f.path LIKE 'C:\Program Files\PHP\%\php.exe'
+   OR f.path LIKE 'C:\xampp\php\php.exe' OR f.path LIKE 'C:\Program Files\nodejs\node.exe'
+   OR f.path LIKE 'C:\Program Files\PostgreSQL\%\bin\postgres.exe' OR f.path LIKE 'C:\Program Files\MariaDB %\bin\mariadbd.exe'
+   OR f.path LIKE 'C:\Program Files\MariaDB %\bin\mysqld.exe' OR f.path LIKE 'C:\Program Files\MySQL\%\bin\mysqld.exe'
+   OR f.path LIKE 'C:\Program Files\MongoDB\Server\%\bin\mongod.exe'
+   OR f.path LIKE 'C:\app\%\product\%\%\bin\oracle.exe' OR f.path LIKE 'C:\oracle\product\%\%\bin\oracle.exe'
+   OR f.path LIKE 'C:\Apache24\bin\httpd.exe'
+UNION ALL
+SELECT 'service', s.name, s.path, NULL, NULL, s.status
+FROM services s
+WHERE regex_match(lower(s.name), '^(tomcat|postgresql|mariadb|mysql|mongodb|oracleservice|oracleora.*tnslistener|apache|php)', 0) IS NOT NULL
+UNION ALL
+SELECT 'package', g.name, g.install_location, g.version, NULL, g.publisher
+FROM programs g
+WHERE regex_match(lower(g.name), '(java|jdk|jre|temurin|corretto|zulu|php|node\.js|tomcat|mariadb|mysql server|postgresql|mongodb|oracle database|apache http)', 0) IS NOT NULL
+UNION ALL
+SELECT 'registry', r.name, r.data, NULL, NULL, r.key
+FROM registry r
+WHERE r.key LIKE 'HKEY_LOCAL_MACHINE\SOFTWARE\ORACLE\KEY_%' AND r.name IN ('ORACLE_HOME', 'ORACLE_SID');
+```
+
+**Linux:**
+
+```sql
+SELECT 'process' AS evidence, p.name, p.path, NULL AS version,
+       group_concat(DISTINCT l.port) AS ports,
+       coalesce(regex_match(p.cmdline, '-Dcatalina\.home=(\S+)', 1), regex_match(p.cmdline, '-jar\s+(\S+)', 1),
+                regex_match(p.cmdline, '\((/[^)]+\.conf)\)', 1), regex_match(p.cmdline, '\s-D\s*(\S+)', 1)) AS detail
+FROM processes p
+LEFT JOIN listening_ports l ON l.pid = p.pid AND l.port > 0
+WHERE p.name IN ('java', 'node', 'nodejs', 'httpd', 'apache2', 'mariadbd', 'mysqld', 'postgres', 'mongod', 'tnslsnr')
+   OR p.name LIKE 'php%' OR p.name LIKE 'ora_pmon_%'
+GROUP BY p.name, p.path, CASE WHEN p.name = 'java' THEN p.cmdline END
+UNION ALL
+SELECT 'file', f.filename, f.path, NULL, NULL, f.type
+FROM file f
+WHERE f.path LIKE '/usr/lib/jvm/%/bin/java' OR f.path LIKE '/usr/java/%/bin/java' OR f.path LIKE '/opt/%/bin/java'
+   OR f.path LIKE '/opt/%/%/bin/java' OR f.path LIKE '/usr/local/%/bin/java'
+   OR f.path LIKE '/opt/%/lib/catalina.jar' OR f.path LIKE '/usr/local/%/lib/catalina.jar' OR f.path LIKE '/usr/share/tomcat%/lib/catalina.jar'
+   OR f.path LIKE '/usr/bin/php%' OR f.path LIKE '/usr/sbin/php-fpm%' OR f.path LIKE '/opt/remi/%/root/usr/bin/php'
+   OR f.path LIKE '/home/%/.nvm/versions/node/%/bin/node' OR f.path LIKE '/root/.nvm/versions/node/%/bin/node' OR f.path LIKE '/opt/%/bin/node'
+   OR f.path LIKE '/usr/lib/postgresql/%/bin/postgres' OR f.path LIKE '/usr/pgsql-%/bin/postgres'
+   OR f.path LIKE '/u01/app/oracle/product/%/%/bin/oracle' OR f.path LIKE '/opt/oracle/product/%/%/bin/oracle'
+   OR f.path IN ('/usr/bin/node', '/usr/local/bin/node', '/usr/local/bin/php', '/usr/bin/postgres', '/usr/sbin/mariadbd',
+                 '/usr/sbin/mysqld', '/usr/libexec/mariadbd', '/usr/libexec/mysqld', '/usr/bin/mongod', '/usr/sbin/httpd', '/usr/sbin/apache2')
+UNION ALL
+SELECT 'installer', f.filename, f.path, NULL, NULL, f.type
+FROM file f
+WHERE (f.path LIKE '/tmp/%' OR f.path LIKE '/root/%' OR f.path LIKE '/opt/%' OR f.path LIKE '/usr/local/%'
+       OR f.path LIKE '/usr/local/src/%' OR f.path LIKE '/usr/src/%' OR f.path LIKE '/home/%/%')
+  AND regex_match(f.filename, '^(php|apache-tomcat|node|jdk|openjdk|mariadb|postgresql|mongodb-linux-[a-z0-9_]+)-v?[0-9]+(\.[0-9]+)+', 0) IS NOT NULL
+UNION ALL
+SELECT 'service', u.id, u.fragment_path, NULL, NULL, u.active_state
+FROM systemd_units u
+WHERE regex_match(u.id, '^(tomcat|php.*fpm|postgres|mariadb|mysql|mongod|oracle|httpd|apache2|pm2)', 0) IS NOT NULL
+UNION ALL
+SELECT 'package', d.name, NULL, d.version, NULL, 'deb'
+FROM deb_packages d
+WHERE d.status = 'install ok installed'
+  AND regex_match(d.name, '^(openjdk-[0-9]+-(jre|jdk)|oracle-java|temurin-|java-[0-9.]+-amazon-corretto|zulu|php[0-9.]*(-cli|-fpm|-common)?$|libapache2-mod-php|nodejs$|tomcat[0-9]*$|mariadb-server|mysql-server|postgresql-[0-9]+$|mongodb-org-server|apache2$)', 0) IS NOT NULL
+UNION ALL
+SELECT 'package', r.name, NULL, r.version || '-' || r.release, NULL, 'rpm'
+FROM rpm_packages r
+WHERE regex_match(r.name, '^(java-[0-9.]+-(openjdk|amazon-corretto)(-headless)?$|jdk-[0-9]+|jre-|temurin-|zulu|php[0-9.]*(-cli|-fpm|-common)?$|nodejs[0-9]*$|tomcat[0-9]*$|mariadb[0-9]*-server$|mysql[0-9]*-server|postgresql[0-9]*-server$|mongodb-org-server|httpd$)', 0) IS NOT NULL
+UNION ALL
+SELECT 'container', c.name, c.image, NULL, NULL, c.state FROM docker_containers c;
+```
+
+**In the app** (`supabase/functions/_shared/runtimes.ts`):
+- The evidence of one computer is grouped into **one installation per product and install home** (for example
+  `/opt/tomcat`, `C:\Program Files\PostgreSQL\16`, or one per container). The JDK alias folders of a Linux
+  distribution (`/usr/lib/jvm/jre`, `jre-17`, `java-17-openjdk-amd64`) are one installation per major version.
+- The **version** comes from the best evidence: the package or the executable, then the container image tag, then
+  the folder name (`apache-tomcat-9.0.30`, `.nvm/versions/node/v20.11.0`, `postgresql/14`), then an installer left
+  on disk (`/usr/local/src/php-8.1.0.tar.gz`). Where it came from is stored in `attrs.version_source`; an installer
+  gives a *likely* version (the program may have been updated since). With two different installers on disk, no version
+  is guessed and both are listed in `attrs.other_versions`. Without any version, the screen says "Not confirmed".
+- The title is a **program** of the source `runtime`, keyed by product (`tomcat`, `php`) and, for Java, by
+  distribution (`java:oracle`, `java:corretto`), so Oracle Java, which needs a licence for commercial use, is a title
+  of its own. Classification, policy, CVE and end-of-life checks work as for other programs.
+- `attrs` also keeps whether it runs (`running`), its `ports`, `services`, `packages`, the container image, the JDK a
+  Tomcat runs on (`java_home`), the jar files a JVM runs (`apps`) and the Oracle instances (`instances`).
+- A change of version, install home or running state is recorded in the history.
+- macOS has no runtimes query yet.
+
 ## Support queries
 
 These queries do not collect inventory. They make the inventory queries safe and efficient.
@@ -285,6 +410,7 @@ A query has a **version** (`query_catalog.version`). Rules:
 | Query | Version | What changed |
 | --- | --- | --- |
 | All 19 | 1 | First release (Phase 3) |
+| `inv.runtimes` | 1 | First release (Dec 2026): Windows and Linux |
 | `inv.programs`, `inv.programs.deb`, `inv.programs.rpm` | 2 | **The SQL is the same as version 1.** The version tells the normalizer to remove the version number and the architecture from the program name, so one product is one title. Version 1 results keep their old keys, so their stored hashes never change |
 
 ## Data Lake (softwareinfo)
@@ -341,7 +467,11 @@ Patches are kept over time like disks: one open row per uid; a later snapshot wi
 permissions; the names of the operating system users that own browser profiles and editor extensions; hardware
 model, **serial number**, hardware UUID, CPU, memory, BIOS and disk sizes.
 
-**Not collected:** file contents, documents, browsing history, passwords, cookies, running processes, network
+**Collected by `inv.runtimes` only:** the name, path and listening ports of the processes of the runtimes and database
+servers above, the names of files in their install folders, and the few values of their command lines listed in
+[`inv.runtimes`](#invruntimes) (never the whole command line or the environment).
+
+**Not collected:** file contents, documents, browsing history, passwords, cookies, other running processes, network
 connections, logged-in sessions, event logs or any user data outside the tables above. The queries only **read**.
 
 **Access in the console:** the user names are hidden from the viewer role.

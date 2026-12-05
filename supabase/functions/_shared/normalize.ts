@@ -4,6 +4,8 @@
 // rendered as plain text. Usernames go in their own field, never in attrs.
 // Runtime-neutral (Deno and Node): hashing uses Web Crypto.
 
+import { detectRuntimes } from "./runtimes.ts";
+
 export type RawRow = Record<string, unknown>;
 
 export type TitleRef = {
@@ -245,6 +247,35 @@ export function normalizePackages(rows: RawRow[]): SoftwareItem[] {
   }));
 }
 
+// inv.runtimes: one installation per runtime or database server and install home (see runtimes.ts). They are
+// programs of the source "runtime"; whether the version was confirmed and where it came from is in attrs.
+export function normalizeRuntimes(rows: RawRow[], platform: string): SoftwareItem[] {
+  return detectRuntimes(rows, platform).map((r) => ({
+    title: { kind: "program", source: "runtime", match_key: r.matchKey, canonical_name: r.name, vendor: r.vendor, external_id: r.matchKey, description: null },
+    scope_key: r.scopeKey,
+    username: null,
+    version: r.version,
+    path: r.home,
+    attrs: {
+      product: r.product,
+      distribution: r.distribution,
+      version_source: r.versionSource,
+      running: r.running,
+      ports: r.ports,
+      evidence: r.evidence,
+      ...(r.packages.length ? { packages: r.packages } : {}),
+      ...(r.services.length ? { services: r.services } : {}),
+      ...(r.containerImage ? { container_image: r.containerImage } : {}),
+      ...(r.javaHome ? { java_home: r.javaHome } : {}),
+      ...(r.apps.length ? { apps: r.apps } : {}),
+      ...(r.instances.length ? { instances: r.instances } : {}),
+      ...(r.otherVersions.length ? { other_versions: r.otherVersions } : {}),
+    },
+    // A runtime that stops or starts is a change worth recording on a server.
+    tracked: [r.version, r.home, r.running],
+  }));
+}
+
 export function normalizeHardware(rows: RawRow[]): HardwareItem[] {
   const row = rows[0];
   if (!row) return [];
@@ -291,6 +322,8 @@ export function normalize(domain: string, platform: string, queryName: string, r
       return { kind: "software", items: normalizeIdeExtensions(rows) };
     case "packages":
       return { kind: "software", items: normalizePackages(rows) };
+    case "runtimes":
+      return { kind: "software", items: normalizeRuntimes(rows, platform) };
     case "hardware":
       return { kind: "hardware", items: normalizeHardware(rows) };
     case "disks":

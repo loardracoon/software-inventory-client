@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { History, Loader2, Monitor, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleMinus, History, Loader2, Monitor, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ import {
   type InstallationRow,
 } from "@/features/inventory/api";
 import { endOfDayIso, formatDate, formatDateTime } from "@/lib/format";
-import { label, PLATFORM_LABEL, SOURCE_LABEL } from "@/lib/labels";
+import { label, PLATFORM_LABEL, SOURCE_LABEL, VERSION_SOURCE_LABEL } from "@/lib/labels";
 import { useLoad } from "@/lib/use-load";
 import { CHANGE_COLUMNS } from "@/features/inventory/change-columns";
 import { VulnSummary } from "@/features/vulns/vuln-badges";
@@ -161,6 +161,62 @@ const PACKAGE_COLUMNS: ServerColumnDef<InstallationRow>[] = [
   vulnCell,
 ];
 
+type RuntimeAttrs = { version_source?: string | null; running?: boolean; ports?: number[]; services?: string[]; container_image?: string | null };
+
+// Runtimes and database servers (inv.runtimes): whether the version is confirmed, running state and ports.
+const RUNTIME_COLUMNS: ServerColumnDef<InstallationRow>[] = [
+  {
+    accessorKey: "canonical_name",
+    header: "Runtime",
+    cell: ({ row }) => <Link to={`/software/${row.original.title_id}`}>{row.original.canonical_name}</Link>,
+  },
+  {
+    accessorKey: "version",
+    header: "Version",
+    cell: ({ row }) => {
+      const attrs = (row.original.attrs ?? {}) as RuntimeAttrs;
+      return (
+        <div className="flex flex-col gap-0.5">
+          <span>{row.original.version ?? "Not confirmed"}</span>
+          <span className="text-xs text-text-muted">
+            {row.original.version ? label(VERSION_SOURCE_LABEL, attrs.version_source) : "Run the version command in Live Response"}
+          </span>
+        </div>
+      );
+    },
+  },
+  {
+    id: "running",
+    header: "State",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const attrs = (row.original.attrs ?? {}) as RuntimeAttrs;
+      const Icon = attrs.running ? CircleCheck : CircleMinus;
+      return (
+        <div className="flex flex-col gap-0.5">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Icon className="size-4" aria-hidden="true" />
+            {attrs.running ? "Running" : "Not running"}
+          </span>
+          {attrs.ports?.length ? <span className="text-xs text-text-muted">Port {attrs.ports.join(", ")}</span> : null}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "path",
+    header: "Where",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const attrs = (row.original.attrs ?? {}) as RuntimeAttrs;
+      const where = attrs.container_image ? `Container ${attrs.container_image}` : (row.original.path ?? attrs.services?.join(", ") ?? "—");
+      return <span className="font-mono text-xs break-all">{where}</span>;
+    },
+  },
+  policyCell,
+  vulnCell,
+];
+
 export function ComputerDetailPage() {
   const { id = "" } = useParams();
   const { profile } = useAuth();
@@ -213,6 +269,7 @@ export function ComputerDetailPage() {
   const extensionFilters = useMemo<InstallationFilters>(() => ({ computerId: id, domains: ["extensions", "ide_extensions"], asOf }), [id, asOf]);
   const programFilters = useMemo<InstallationFilters>(() => ({ computerId: id, domains: ["programs"], asOf }), [id, asOf]);
   const packageFilters = useMemo<InstallationFilters>(() => ({ computerId: id, domains: ["packages"], asOf }), [id, asOf]);
+  const runtimeFilters = useMemo<InstallationFilters>(() => ({ computerId: id, domains: ["runtimes"], asOf }), [id, asOf]);
   const historyFilters = useMemo<ChangeFilters>(
     () => ({ tenantId: null, change: "", kind: "", category: "", from: null, to: null, search: "", computerId: id }),
     [id],
@@ -402,6 +459,7 @@ export function ComputerDetailPage() {
             <TabsTrigger value="extensions">Extensions</TabsTrigger>
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="packages">Packages</TabsTrigger>
+            <TabsTrigger value="runtimes">Runtimes</TabsTrigger>
             <TabsTrigger value="history">
               <History className="size-4" aria-hidden="true" />
               History
@@ -417,6 +475,22 @@ export function ComputerDetailPage() {
         </TabsContent>
         <TabsContent value="packages">
           <ServerDataTable label="Packages" columns={PACKAGE_COLUMNS} fetchPage={installationFetch} filters={packageFilters} getRowId={(r) => r.id ?? ""} />
+        </TabsContent>
+        <TabsContent value="runtimes">
+          <ServerDataTable
+            label="Runtimes and database servers"
+            columns={RUNTIME_COLUMNS}
+            fetchPage={installationFetch}
+            filters={runtimeFilters}
+            getRowId={(r) => r.id ?? ""}
+            empty={
+              <EmptyState
+                icon={Monitor}
+                title="No runtime or database server found"
+                description="Java, PHP, Node.js, Tomcat, Apache, MariaDB, MySQL, PostgreSQL, MongoDB and Oracle Database are looked for on Windows and Linux."
+              />
+            }
+          />
         </TabsContent>
         <TabsContent value="history">
           <ServerDataTable
