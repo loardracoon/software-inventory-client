@@ -15,7 +15,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrate
-          image: ghcr.io/loardracoon/software-inventory-client-migrate:3a4aa24d681b149c242e0684ca5426a3f2fba9da
+          image: ghcr.io/loardracoon/software-inventory-client-migrate:e563f0dae1a23f2922485dd8d78661c23c3e1e9a
           imagePullPolicy: IfNotPresent
           env:
             - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: supabase, key: FUNCTIONS_DB_URL } } }

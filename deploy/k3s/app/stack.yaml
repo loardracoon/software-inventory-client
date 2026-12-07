@@ -170,7 +170,7 @@ spec:
     spec:
       containers:
         - name: edge-runtime
-          image: ghcr.io/loardracoon/software-inventory-client-functions:3a4aa24d681b149c242e0684ca5426a3f2fba9da
+          image: ghcr.io/loardracoon/software-inventory-client-functions:e563f0dae1a23f2922485dd8d78661c23c3e1e9a
           imagePullPolicy: IfNotPresent
           env:
             - { name: SUPABASE_URL, value: "http://kong:8000" }
@@ -234,7 +234,7 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: ghcr.io/loardracoon/software-inventory-client-web:3a4aa24d681b149c242e0684ca5426a3f2fba9da
+          image: ghcr.io/loardracoon/software-inventory-client-web:e563f0dae1a23f2922485dd8d78661c23c3e1e9a
           imagePullPolicy: IfNotPresent
           envFrom: [{ configMapRef: { name: rate-limits } }]
           env:
