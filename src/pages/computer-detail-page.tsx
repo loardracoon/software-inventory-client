@@ -363,18 +363,18 @@ export function ComputerDetailPage() {
         {asOfDate ? <p className="m-0 pb-2 text-sm text-text-muted">Showing what was installed at the end of {formatDate(asOf!)}.</p> : null}
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(280px,1fr)_3fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(340px,1fr)_minmax(0,2.75fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Card className="gap-4 px-6">
             <Eyebrow>Hardware</Eyebrow>
             {hardware.loading ? <Skeleton className="h-24 w-full" /> : null}
             {!hardware.loading && !system ? <p className="m-0 text-sm text-text-muted">No hardware collected for this date.</p> : null}
             {system ? (
-              <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+              <dl className="m-0 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-y-2.5">
                 <dt className="text-text-muted">Model</dt>
                 <dd className="m-0">{[system.hardware_vendor, system.hardware_model].filter(Boolean).join(" ") || "—"}</dd>
                 <dt className="text-text-muted">Serial</dt>
-                <dd className="m-0 font-mono">{system.hardware_serial ?? "—"}</dd>
+                <dd className="m-0 font-mono break-all">{system.hardware_serial ?? "—"}</dd>
                 <dt className="text-text-muted">CPU</dt>
                 <dd className="m-0">
                   {system.cpu_brand ?? "—"}
@@ -390,9 +390,12 @@ export function ComputerDetailPage() {
                   const a = d.attrs as Record<string, string | null>;
                   return (
                     <div key={d.item_key} className="contents">
-                      <dt className="text-text-muted">Disk {d.item_key}</dt>
-                      <dd className="m-0">
-                        {[a.type, a.file_system].filter(Boolean).join(" · ")} · {bytes(a.size)} · {bytes(a.free_space)} free
+                      <dt className="text-text-muted">Disk</dt>
+                      <dd className="m-0 flex min-w-0 flex-col">
+                        <span className="font-mono text-[13px] break-all">{d.item_key}</span>
+                        <span>
+                          {[...new Set([a.type, a.file_system].filter(Boolean))].join(" · ")} · {bytes(a.size)} · {bytes(a.free_space)} free
+                        </span>
                       </dd>
                     </div>
                   );
@@ -454,7 +457,7 @@ export function ComputerDetailPage() {
         </div>
         <Card className="min-w-0 gap-0 p-0">
           <Tabs defaultValue="extensions" className="gap-0">
-            <div className="px-6 pt-5">
+            <div className="px-6 pt-5 pb-5">
           <TabsList aria-label="Inventory">
             <TabsTrigger value="extensions">Extensions</TabsTrigger>
             <TabsTrigger value="programs">Programs</TabsTrigger>
@@ -467,14 +470,14 @@ export function ComputerDetailPage() {
           </TabsList>
             </div>
         <TabsContent value="extensions">
-          <ServerDataTable label="Extensions" columns={extensionColumns} fetchPage={installationFetch} filters={extensionFilters} getRowId={(r) => r.id ?? ""} />
+          <ServerDataTable label="Extensions" columns={extensionColumns} fetchPage={installationFetch} filters={extensionFilters} getRowId={(r) => r.id ?? ""} flush />
           <ReclassifyDialog target={reclassifying} onOpenChange={(open) => !open && setReclassifying(null)} onRequested={() => setReclassifying(null)} />
         </TabsContent>
         <TabsContent value="programs">
-          <ServerDataTable label="Programs" columns={PROGRAM_COLUMNS} fetchPage={installationFetch} filters={programFilters} getRowId={(r) => r.id ?? ""} />
+          <ServerDataTable label="Programs" columns={PROGRAM_COLUMNS} fetchPage={installationFetch} filters={programFilters} getRowId={(r) => r.id ?? ""} flush />
         </TabsContent>
         <TabsContent value="packages">
-          <ServerDataTable label="Packages" columns={PACKAGE_COLUMNS} fetchPage={installationFetch} filters={packageFilters} getRowId={(r) => r.id ?? ""} />
+          <ServerDataTable label="Packages" columns={PACKAGE_COLUMNS} fetchPage={installationFetch} filters={packageFilters} getRowId={(r) => r.id ?? ""} flush />
         </TabsContent>
         <TabsContent value="runtimes">
           <ServerDataTable
@@ -483,6 +486,7 @@ export function ComputerDetailPage() {
             fetchPage={installationFetch}
             filters={runtimeFilters}
             getRowId={(r) => r.id ?? ""}
+            flush
             empty={
               <EmptyState
                 icon={Monitor}
@@ -500,6 +504,7 @@ export function ComputerDetailPage() {
             filters={historyFilters}
             getRowId={(r) => r.id ?? ""}
             initialSorting={[{ id: "detected_at", desc: true }]}
+            flush
             empty={<EmptyState icon={History} title="No changes yet" description="Changes are recorded from the second collection of each query on." />}
           />
         </TabsContent>
