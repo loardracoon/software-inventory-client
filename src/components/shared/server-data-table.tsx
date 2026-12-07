@@ -12,6 +12,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "./empty-state";
 
 export const serverTableFeatures = tableFeatures({ rowPaginationFeature, rowSortingFeature });
@@ -43,6 +44,8 @@ type ServerDataTableProps<TData extends RowData, TFilters> = {
   onRowClick?: (row: TData) => void;
   // Double click on a row (mouse only), e.g. to open its full page. Single click still fires onRowClick.
   onRowDoubleClick?: (row: TData) => void;
+  // Inside a card: no frame of its own, square edges, a rule above the header and the card's 24px gutters.
+  flush?: boolean;
 };
 
 type Result<TData> = { key: string; rows: TData[]; rowCount: number; error: string | null };
@@ -62,6 +65,7 @@ export function ServerDataTable<TData extends RowData, TFilters>({
   empty,
   onRowClick,
   onRowDoubleClick,
+  flush = false,
 }: ServerDataTableProps<TData, TFilters>) {
   const filtersKey = JSON.stringify(filters);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: pageSizeOptions[0] });
@@ -111,8 +115,15 @@ export function ServerDataTable<TData extends RowData, TFilters>({
   const lastRow = Math.min(rowCount, (pagination.pageIndex + 1) * pagination.pageSize);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-lg border border-border-subtle bg-surface-raised">
+    <div className={cn("flex flex-col", flush ? "gap-0" : "gap-3")}>
+      <div
+        className={cn(
+          "overflow-hidden bg-surface-raised",
+          flush
+            ? "border-t border-border-subtle [&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6"
+            : "rounded-lg border border-border-subtle",
+        )}
+      >
         <Table aria-label={label} aria-busy={loading}>
           <TableHeader>
             {table.getHeaderGroups().map((group) => (
@@ -178,7 +189,7 @@ export function ServerDataTable<TData extends RowData, TFilters>({
           </TableBody>
         </Table>
         {!loading && rows.length === 0 && !result?.error ? (
-          <div className="p-4">{empty ?? <EmptyState title="No results" description="Nothing matches these filters." />}</div>
+          <div className={flush ? "p-6" : "p-4"}>{empty ?? <EmptyState title="No results" description="Nothing matches these filters." />}</div>
         ) : null}
         {result?.error ? (
           <p role="alert" className="m-0 border-t border-border-subtle px-4 py-3 text-sm text-text-critical">
@@ -187,7 +198,7 @@ export function ServerDataTable<TData extends RowData, TFilters>({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted">
+      <div className={cn("flex flex-wrap items-center justify-between gap-3 text-sm text-text-muted", flush && "border-t border-border-subtle px-6 py-4")}>
         <span className="inline-flex items-center gap-2" aria-live="polite">
           {loading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
           {loading ? "Loading" : `${firstRow.toLocaleString()}–${lastRow.toLocaleString()} of ${rowCount.toLocaleString()}`}
